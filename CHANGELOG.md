@@ -1,5 +1,14 @@
 # Patchnotes / Changelog
 
+## 0.1.2 – Android-Hotfix (2026-12-12)
+
+### Behoben
+- Statuskarten und Dateianmerkungen durch normale Logausgaben ersetzt; Guardrails bleiben aktiv.
+- Ein verweigerter optionaler Bankimport lässt die geprüfte PK8 erhalten und meldet einen Hinweis.
+
+### Getestet
+- Nutzer bestätigte die erfolgreiche Prüfung in Pokeldn. Kein vollständiger automatisierter Integrationstest.
+
 ## 0.1.1 – Parser-Hotfix (2026-12-12)
 
 ### Behoben
