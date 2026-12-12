@@ -1,0 +1,62 @@
+name: Release PokéPlace
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - VERSION.md
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate version and build plugin
+        id: package
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import ast, os, re, tomllib, zipfile
+          from pathlib import Path
+          versions = re.findall(r'(?m)^([0-9]+\.[0-9]+\.[0-9]+)$', Path('VERSION.md').read_text())
+          if len(versions) != 1:
+              raise SystemExit('VERSION.md must contain exactly one semantic version line')
+          version = versions[0]
+          with open('plugin.toml', 'rb') as f:
+              assert tomllib.load(f)['version'] == version, 'Manifest version mismatch'
+          files = ['plugin.toml', 'plugin.py', 'workshop.py', 'README.md']
+          for name in files:
+              if name.endswith('.py'):
+                  ast.parse(Path(name).read_text(encoding='utf-8'), filename=name)
+          artifact = f'PokePlace-{version}.pokeplugin'
+          with zipfile.ZipFile(artifact, 'w', zipfile.ZIP_DEFLATED) as z:
+              for name in files:
+                  z.write(name, name)
+          with zipfile.ZipFile(artifact) as z:
+              assert z.testzip() is None
+              assert z.namelist() == files
+          changelog = Path('CHANGELOG.md').read_text(encoding='utf-8')
+          sections = re.split(r'(?m)^## ', changelog)
+          notes = next((s for s in sections[1:] if s.startswith(version + ' ')), None)
+          if notes is None:
+              raise SystemExit('Missing version-specific patch notes')
+          Path('release-notes.md').write_text('## ' + notes.rstrip() + '\n', encoding='utf-8')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print(f'version={version}', file=out)
+              print(f'artifact={artifact}', file=out)
+          PY
+      - name: Publish versioned prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.package.outputs.version }}
+          ARTIFACT: ${{ steps.package.outputs.artifact }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "Release v$VERSION already exists; refusing to overwrite."
+            exit 1
+          fi
+          gh release create "v$VERSION" "$ARTIFACT" --target "$GITHUB_SHA" --title "PokéPlace $VERSION" --notes-file release-notes.md --prerelease
