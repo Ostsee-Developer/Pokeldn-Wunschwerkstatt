@@ -1,5 +1,16 @@
 # Patchnotes / Changelog
 
+## 0.3.0 – Wunschwerkstatt und Trainer (2026-12-12)
+
+### Hinzugefügt
+- Fünf native Formulargruppen mit bedingten Detailfeldern: Wunsch-Pokémon, Werte, Attacken/Extras, Trainer und Speichern/Tauschen.
+- Wahl zwischen Pokeldn-Trainerdaten und eigenem Originaltrainer (Name, angezeigte TID/SID, Geschlecht, Sprache).
+- Umrechnung und Validierung der angezeigten Trainer-IDs; LAN-Host behält seine eigenen Trainerdaten.
+- Standardmodus setzt Detailwerte zurück; keine Änderungen an globalen Einstellungen.
+
+### Grenzen
+- Native Formularkarten statt echter Akkordeons. Vollständiger Android- und Tauschtest noch offen.
+
 ## 0.2.0 – Direkttausch (2026-12-12)
 
 ### Hinzugefügt

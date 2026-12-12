@@ -1,8 +1,19 @@
 from pokeldn.plugins import Field, Tool
+from dataclasses import replace
+
+
+def section(flag, title, group, help_text):
+    return Field(flag, title, kind="choice", default="standard", group=group,
+                 choices=(("standard", "Standard · geschlossen"), ("custom", "Eigene Werte · öffnen")),
+                 help=help_text)
+
+
+def detail(field, group, selector):
+    return replace(field, group=group, hidden=False, when=(selector, "custom"))
 
 
 def register(api):
-    api.add_tool("swsh", Tool(
+    tool = Tool(
         "swsh-pokeplace-wishes", "PokéPlace · Wunschwerkstatt", "workshop.py",
         "Wähle deine Wunsch-Pokémon. Raphael prüft jedes Ergebnis, bevor es in deine Sammlung kommt.",
         ("Kein ESP32 nötig. Für Direkttausch müssen Smartphone und Switch im selben LAN sein.",
@@ -41,4 +52,31 @@ def register(api):
             Field("--dynamax", "Dynamax-Level", kind="number", hidden=True, default="10", bounds=(0,10)),
             Field("--ball", "Ball-ID (optional)", kind="number", hidden=True, default=""),
             Field("--version", "Bevorzugte Herkunft", kind="choice", hidden=True, default="SW", choices=(("SW","Schwert"),("SH","Schild"),("auto","Automatisch"))),
-        )))
+        ))
+
+    fields = {f.flag: f for f in tool.fields}
+    def grouped(names, group):
+        return tuple(replace(fields["--" + n], group=group) for n in names)
+    def details(names, group, selector):
+        return tuple(detail(fields["--" + n], group, selector) for n in names)
+    basics = grouped(("species", "count", "level", "nickname", "shiny", "item"), "1 · Wunsch-Pokémon")
+    stats = grouped(("role", "perfect"), "2 · Spielstil und Werte") + (
+        section("--stats-mode", "Werte im Detail", "2 · Spielstil und Werte", "Standard verwendet Spielstil und perfekte DV. Eigene Werte öffnen, um diese zu überschreiben."),
+    ) + details(("nature", "evs", "ivs"), "2 · Spielstil und Werte", "--stats-mode")
+    extra = grouped(("gmax",), "3 · Attacken und Extras") + (
+        section("--extras-mode", "Weitere Wünsche", "3 · Attacken und Extras", "Standard: automatische Attacken, Fähigkeit, Form und Ball; Freundschaft 255, Dynamax 10, Herkunft Schwert."),
+    ) + details(("ability", "form", "moves", "friendship", "dynamax", "ball", "version"), "3 · Attacken und Extras", "--extras-mode")
+    tg = "4 · Trainer-Einstellungen"
+    cond = {"group": tg, "when": ("--trainer-mode", "custom")}
+    trainer = (
+        Field("--trainer-mode", "Originaltrainer", kind="choice", default="settings", group=tg,
+              choices=(("settings", "Aus Pokeldn übernehmen"), ("custom", "Eigenen Trainer eingeben · öffnen")),
+              help="Eigene Angaben gelten nur für die erzeugten Pokémon, nicht für Pokeldns globale Einstellungen oder den LAN-Host. In Pokeldn Settings → Your trainer → Find mine kannst du deine Spielstandsdaten übernehmen."),
+        Field("--custom-ot", "Trainername (OT)", **cond),
+        Field("--custom-tid", "Trainer-ID (6 Stellen)", kind="number", bounds=(0,999999), **cond),
+        Field("--custom-sid", "Secret-ID (bis 4 Stellen)", kind="number", bounds=(0,4294), **cond),
+        Field("--custom-gender", "Trainergeschlecht", kind="choice", default="0", choices=(("0","Männlich"),("1","Weiblich")), **cond),
+        Field("--custom-language", "Pokémon-Sprache", kind="choice", default="5", choices=(("1","Japanisch"),("2","Englisch"),("3","Französisch"),("4","Italienisch"),("5","Deutsch"),("7","Spanisch"),("8","Koreanisch"),("9","Chinesisch (vereinfacht)"),("10","Chinesisch (traditionell)")), **cond),
+    )
+    finish = grouped(("trade", "bank"), "5 · Speichern und Tauschen")
+    api.add_tool("swsh", replace(tool, fields=basics + stats + extra + trainer + finish))
