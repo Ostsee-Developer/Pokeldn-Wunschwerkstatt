@@ -24,7 +24,7 @@ def register(api):
             Field("--count", "Anzahl je Pokémon", kind="number", default="1", bounds=(1,6)),
             Field("--perfect", "Perfekte DV (6 × 31)", kind="switch", default=True),
             Field("--gmax", "Gigadynamax wünschen", kind="switch", default=False),
-            Field("--bank", "Zusätzlich in Pokémon-Bank speichern", kind="switch", default=False),
+            Field("--bank", "Zusätzlich in Pokémon-Bank speichern (optional)", kind="switch", default=False, help="Falls Pokeldn den Import verweigert, bleibt die PK8 in der PokePlace-Sammlung."),
             Field("--nature", "Wesen", kind="choice", hidden=True, default="auto", choices=(
                 ("auto", "Automatisch"), ("0", "Robust"), ("1", "Solo"), ("2", "Mutig"), ("3", "Hart"), ("4", "Frech"),
                 ("5", "Kühn"), ("6", "Sanft"), ("7", "Locker"), ("8", "Pfiffig"), ("9", "Lasch"),

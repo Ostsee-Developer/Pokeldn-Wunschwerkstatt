@@ -6,7 +6,6 @@ from pathlib import Path
 from uuid import uuid4
 from pokeldn.pokemon import SERVICE, BuilderError
 from pokeldn.plugins import library_folder
-from pokeldn import panel
 from pokeldn.app import bank
 
 STATS = ("hp", "atk", "def", "spa", "spd", "spe")
@@ -105,7 +104,7 @@ def main(argv=None):
         version='' if a.version=='auto' else a.version
         folder=Path(library_folder('pokeplace'))
         total=len(ids)*a.count; successes=0; failures=[]
-        panel.show('workshop','PokéPlace · Wunschwerkstatt',[f'Wünsche\t{total}'],tone='info')
+        print(f'[PokéPlace] Wunschwerkstatt: {total} Pokémon geplant.', flush=True)
         for species in ids:
             for i in range(a.count):
                 try:
@@ -123,19 +122,17 @@ def main(argv=None):
                     with target.open('xb') as f: f.write(source.read_bytes())
                     successes+=1
                     print(f'[PokéPlace] {label}: PKHeX akzeptiert. Gespeichert: {target.name}',flush=True)
-                    panel.annotate(target.name,state='ok',text='Von Pokeldn/PKHeX akzeptiert')
                     if a.bank:
                         try: bank.deposit('swsh',str(target),checked)
                         except (OSError,ValueError,BuilderError) as exc:
-                            failures.append(f'{label}: Bankimport fehlgeschlagen: {exc}')
+                            print(f'[PokéPlace] Hinweis: {label}: Bankimport fehlgeschlagen: {exc}. PK8 bleibt in PokePlace; bitte manuell in die Bank importieren.', flush=True)
                 except (BuilderError,ValueError,OSError) as exc:
                     failures.append(f'Pokédex #{species}: {exc}')
                     print(f'[PokéPlace] {failures[-1]}',flush=True)
-        panel.show('workshop','Raphaels Prüfung',[f'Erstellt\t{successes}/{total}',*failures],tone='ok' if not failures else 'warning')
+        print(f'[PokéPlace] Raphaels Prüfung: {successes}/{total} Pokémon erfolgreich erstellt.', flush=True)
         return 0 if not failures else 1
     except (ValueError,BuilderError,OSError) as exc:
         print(f'[PokéPlace] {exc}',flush=True)
-        panel.show('workshop','Wunsch konnte nicht erfüllt werden',[str(exc)],tone='error')
         return 1
 
 if __name__=='__main__':
