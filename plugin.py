@@ -22,8 +22,11 @@ def register(api):
         fixed=("--ot", "{ot}", "--tid", "{tid}", "--sid", "{sid}",
                "--language", "{language}", "--gender", "{gender}"),
         fields=(
-            Field("--species", "Wunsch-Pokémon", default="Lucario", required=True,
-                  help="Name (Englisch oder bekannte deutsche Namen) oder nationale Pokédex-Nummer. Bis zu 6, durch Kommas getrennt."),
+            Field("--species", "Pokédex · Pokémon suchen", default="Lucario", required=True,
+                  help="Name, Namensfragment oder nationale Pokédex-Nummer. Bis zu 6, durch Kommas getrennt. Treffer werden nach Start zur Auswahl angezeigt."),
+            Field("--catalog-mode", "Auswahlmodus", kind="choice", default="search", choices=(
+                ("search", "Pokédex · Suche und Auswahl"), ("exact", "Experte · Nur exakte Namen / IDs")),
+                help="Exakte Treffer werden direkt übernommen. Namensfragmente öffnen einen Auswahldialog, bevor Pokémon erzeugt werden."),
             Field("--level", "Level", kind="number", default="100", bounds=(1,100)),
             Field("--role", "Spielstil", kind="choice", default="balanced", choices=(
                 ("auto", "Natürlich · PKHeX entscheidet"), ("balanced", "Allrounder · ausgeglichen"),
@@ -31,7 +34,7 @@ def register(api):
                 ("tank", "Beschützer · Verteidigung"), ("wall", "Wächter · Spezial-Verteidigung"))),
             Field("--shiny", "Schillernd", kind="switch", default=False),
             Field("--nickname", "Spitzname (ein Pokémon)", default=""),
-            Field("--item", "Wunsch-Item", default="", help="Englischer Name, gängiger deutscher Name oder Item-ID."),
+            Field("--item", "Item-Shop · Item suchen", default="", help="Name, Namensfragment oder Item-ID. Leer lassen für kein Wunsch-Item; die Suche nutzt nur tragbare Items."),
             Field("--count", "Anzahl je Pokémon", kind="number", default="1", bounds=(1,6)),
             Field("--perfect", "Perfekte DV (6 × 31)", kind="switch", default=True),
             Field("--gmax", "Gigadynamax wünschen", kind="switch", default=False),
@@ -59,7 +62,7 @@ def register(api):
         return tuple(replace(fields["--" + n], group=group) for n in names)
     def details(names, group, selector):
         return tuple(detail(fields["--" + n], group, selector) for n in names)
-    basics = grouped(("species", "count", "level", "nickname", "shiny", "item"), "1 · Wunsch-Pokémon")
+    basics = grouped(("catalog-mode", "species", "count", "level", "nickname", "shiny", "item"), "1 · Wunsch-Pokémon")
     stats = grouped(("role", "perfect"), "2 · Spielstil und Werte") + (
         section("--stats-mode", "Werte im Detail", "2 · Spielstil und Werte", "Standard verwendet Spielstil und perfekte DV. Eigene Werte öffnen, um diese zu überschreiben."),
     ) + details(("nature", "evs", "ivs"), "2 · Spielstil und Werte", "--stats-mode")
