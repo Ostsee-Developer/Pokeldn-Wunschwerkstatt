@@ -49,7 +49,7 @@ def stat_values(text, cap, total=None):
         raise ValueError(f'Sechs Werte von 0 bis {cap}'+(f', zusammen höchstens {total}.' if total is not None else '.'))
     return dict(zip(STATS,vals))
 
-def parser():
+def build_parser():
     p=argparse.ArgumentParser(description='PokéPlace Wunschwerkstatt')
     p.add_argument('--species',required=True); p.add_argument('--level',type=int,default=100)
     p.add_argument('--role',choices=('auto',*ROLES),default='balanced'); p.add_argument('--count',type=int,default=1)
@@ -61,6 +61,8 @@ def parser():
     p.add_argument('--ot',required=True); p.add_argument('--tid',type=int,required=True); p.add_argument('--sid',type=int,required=True)
     p.add_argument('--language',type=int,required=True); p.add_argument('--gender',type=int,required=True)
     return p
+
+parser = build_parser
 
 def wishes(a):
     if not 1<=a.level<=100 or not 1<=a.count<=6 or not 0<=a.friendship<=255 or not 0<=a.dynamax<=10:
@@ -94,7 +96,7 @@ def wishes(a):
     return ids,options
 
 def main(argv=None):
-    a=parser().parse_args(argv)
+    a=build_parser().parse_args(argv)
     try:
         ids,options=wishes(a)
         if not (0<=a.tid<=65535 and 0<=a.sid<=65535 and a.gender in (0,1)):
