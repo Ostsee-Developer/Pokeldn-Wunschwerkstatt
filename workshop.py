@@ -1,0 +1,140 @@
+"""Local-only PokéPlace workshop. Uses the host's public PKHeX service."""
+import argparse
+import re
+import unicodedata
+from pathlib import Path
+from uuid import uuid4
+from pokeldn.pokemon import SERVICE, BuilderError
+from pokeldn.plugins import library_folder
+from pokeldn import panel
+from pokeldn.app import bank
+
+STATS = ("hp", "atk", "def", "spa", "spd", "spe")
+ROLES = {"balanced": (None, (86, 84, 84, 86, 84, 86)),
+         "physical": (3, (6,252,0,0,0,252)), "special": (15,(6,0,0,252,0,252)),
+         "tank": (8,(252,6,252,0,0,0)), "wall": (23,(252,6,0,0,252,0))}
+SPECIES = {"Evoli":133,"Riolu":447,"Lucario":448,"Despotar":248,"Turtok":9,"Gengar":94,
+           "Togekiss":468,"Rotom":479,"Nachtara":197,"Psiana":196,"Feelinara":700,"Glaziola":471,
+           "Folipurba":470,"Aquana":134,"Blitza":135,"Flamara":136,"Pikachu":25,"Raffel":819,
+           "Dakuma":891,"Wulaosu":892,"Endynalos":890,"Karpador":129,"Garados":130,"Glurak":6,
+           "Bisaflor":3,"Relaxo":143,"Dragoran":149,"Knakrack":445,"Brutalanda":373,"Metagross":376,
+           "Katapuldra":887,"Liberlo":815,"Intelleon":818,"Gortrom":812,"Tentantel":598,"Mewtu":150,
+           "Rayquaza":384,"Zacian":888,"Zamazenta":889,"Nebulak":92,"Alpollo":93,"Schiggy":7}
+ITEMS = {"Meisterball":1,"Sonderbonbon":50,"Kugelblitz":236,"Expertengurt":268,"Überreste":234,
+         "Fokusgurt":275,"Leben-Orb":270,"Schlohkraut":214,"Offensivweste":640,"Beulenhelm":540,
+         "Rostiges Schwert":1103,"Rostiger Schild":1104,"Tsitrubeere":158}
+
+def norm(value):
+    return ''.join(c for c in unicodedata.normalize('NFKD', str(value)).casefold() if c.isalnum())
+
+def lookup(value, rows, aliases=None):
+    key=norm(value)
+    if not key:
+        raise ValueError('Bitte einen Namen oder eine ID angeben.')
+    ids={int(r['id']) for r in rows}
+    if str(value).strip().isdigit():
+        result=int(value)
+    else:
+        candidates={int(r['id']) for r in rows if norm(r['name'])==key}
+        if len(candidates)==1: return candidates.pop()
+        result={norm(k):v for k,v in (aliases or {}).items()}.get(key)
+    if result not in ids:
+        raise ValueError(f'Nicht eindeutig oder nicht in diesem Spiel verfügbar: {value}. Nutze den englischen Namen oder die ID.')
+    return result
+
+def stat_values(text, cap, total=None):
+    try: vals=[int(v.strip()) for v in re.split(r'[/,]',text)]
+    except ValueError: raise ValueError('Bitte sechs ganze Zahlen mit / trennen.') from None
+    if len(vals)!=6 or any(v<0 or v>cap for v in vals) or (total is not None and sum(vals)>total):
+        raise ValueError(f'Sechs Werte von 0 bis {cap}'+(f', zusammen höchstens {total}.' if total is not None else '.'))
+    return dict(zip(STATS,vals))
+
+def parser():
+    p=argparse.ArgumentParser(description='PokéPlace Wunschwerkstatt')
+    p.add_argument('--species',required=True); p.add_argument('--level',type=int,default=100)
+    p.add_argument('--role',choices=('auto',*ROLES),default='balanced'); p.add_argument('--count',type=int,default=1)
+    for flag in ('shiny','perfect','gmax','bank'): p.add_argument('--'+flag,action='store_true')
+    for flag in ('nickname','item','moves','evs','ivs'): p.add_argument('--'+flag,default='')
+    for flag in ('ability','form','ball'): p.add_argument('--'+flag,type=int)
+    p.add_argument('--nature',default='auto'); p.add_argument('--friendship',type=int,default=255)
+    p.add_argument('--dynamax',type=int,default=10); p.add_argument('--version',choices=('SW','SH','auto'),default='SW')
+    p.add_argument('--ot',required=True); p.add_argument('--tid',type=int,required=True); p.add_argument('--sid',type=int,required=True)
+    p.add_argument('--language',type=int,required=True); p.add_argument('--gender',type=int,required=True)
+    return p
+
+def wishes(a):
+    if not 1<=a.level<=100 or not 1<=a.count<=6 or not 0<=a.friendship<=255 or not 0<=a.dynamax<=10:
+        raise ValueError('Level, Anzahl, Freundschaft oder Dynamax-Level außerhalb des gültigen Bereichs.')
+    names=[v.strip() for v in a.species.split(',') if v.strip()]
+    if not names or len(names)*a.count>6: raise ValueError('Pro Durchlauf sind 1 bis 6 Pokémon möglich.')
+    if len(names)>1 and a.nickname: raise ValueError('Spitznamen bitte nur für eine Art zugleich verwenden.')
+    ids=[lookup(v,SERVICE.species('swsh'),SPECIES) for v in names]
+    options={'friendship':a.friendship,'dynamax_level':a.dynamax}
+    if a.role!='auto':
+        nature,evs=ROLES[a.role]; options['effort']=dict(zip(STATS,evs))
+        if nature is not None: options['nature']=nature
+    if a.nature!='auto':
+        n=int(a.nature)
+        if not 0<=n<=24: raise ValueError('Ungültiges Wesen.')
+        options['nature']=n
+    if a.perfect: options['ivs']=dict.fromkeys(STATS,31)
+    if a.evs: options['effort']=stat_values(a.evs,252,510)
+    if a.ivs: options['ivs']=stat_values(a.ivs,31)
+    if a.gmax: options['gigantamax']=True
+    for flag in ('ability','form','ball'):
+        v=getattr(a,flag)
+        if v is not None:
+            if v<0: raise ValueError('IDs dürfen nicht negativ sein.')
+            options[flag]=v
+    if a.item: options['held_item']=lookup(a.item,SERVICE.names('swsh','held'),ITEMS)
+    if a.moves:
+        moves=[lookup(v.strip(),SERVICE.names('swsh','moves')) for v in a.moves.split(',') if v.strip()]
+        if not 1<=len(moves)<=4 or len(set(moves))!=len(moves): raise ValueError('1 bis 4 verschiedene Attacken auswählen.')
+        options['moves']=moves
+    return ids,options
+
+def main(argv=None):
+    a=parser().parse_args(argv)
+    try:
+        ids,options=wishes(a)
+        if not (0<=a.tid<=65535 and 0<=a.sid<=65535 and a.gender in (0,1)):
+            raise ValueError('Trainerdaten in Pokeldn überprüfen.')
+        trainer={'ot':a.ot,'tid':a.tid,'sid':a.sid,'language':a.language,'gender':a.gender}
+        version='' if a.version=='auto' else a.version
+        folder=Path(library_folder('pokeplace'))
+        total=len(ids)*a.count; successes=0; failures=[]
+        panel.show('workshop','PokéPlace · Wunschwerkstatt',[f'Wünsche\t{total}'],tone='info')
+        for species in ids:
+            for i in range(a.count):
+                try:
+                    result=SERVICE.make('swsh',species,trainer,level=a.level,shiny=a.shiny,nickname=a.nickname,version=version,options=dict(options))
+                    source=Path(result['file'])
+                    checked=SERVICE.check('swsh',str(source))
+                    if checked.get('legal') is not True:
+                        raise ValueError(str(checked.get('problems') or checked.get('report') or 'PKHeX hat das Pokémon nicht akzeptiert.'))
+                    # Reject synthetic/missing HOME trackers if the service reports them.
+                    if checked.get('home_tracker') in ('empty','made'):
+                        raise ValueError('Dieses Pokémon benötigt einen echten HOME-Tracker. Bitte andere Herkunft wählen.')
+                    label=str(checked.get('species') or species)
+                    safe=re.sub(r'[^A-Za-z0-9_-]+','-',label).strip('-') or str(species)
+                    target=folder/f'{safe}-{uuid4().hex[:12]}.pk8'
+                    with target.open('xb') as f: f.write(source.read_bytes())
+                    successes+=1
+                    print(f'[PokéPlace] {label}: PKHeX akzeptiert. Gespeichert: {target.name}',flush=True)
+                    panel.annotate(target.name,state='ok',text='Von Pokeldn/PKHeX akzeptiert')
+                    if a.bank:
+                        try: bank.deposit('swsh',str(target),checked)
+                        except (OSError,ValueError,BuilderError) as exc:
+                            failures.append(f'{label}: Bankimport fehlgeschlagen: {exc}')
+                except (BuilderError,ValueError,OSError) as exc:
+                    failures.append(f'Pokédex #{species}: {exc}')
+                    print(f'[PokéPlace] {failures[-1]}',flush=True)
+        panel.show('workshop','Raphaels Prüfung',[f'Erstellt\t{successes}/{total}',*failures],tone='ok' if not failures else 'warning')
+        return 0 if not failures else 1
+    except (ValueError,BuilderError,OSError) as exc:
+        print(f'[PokéPlace] {exc}',flush=True)
+        panel.show('workshop','Wunsch konnte nicht erfüllt werden',[str(exc)],tone='error')
+        return 1
+
+if __name__=='__main__':
+    raise SystemExit(main())

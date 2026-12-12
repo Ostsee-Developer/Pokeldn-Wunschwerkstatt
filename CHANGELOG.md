@@ -1,0 +1,21 @@
+# Patchnotes / Changelog
+
+## 0.1.0 – Initiale Testversion (2026-12-12)
+
+### Hinzugefügt
+- Wunschwerkstatt für Pokémon Schwert und Schild (Pokeldn Plugin-API 1.8).
+- Generierung von bis zu sechs Pokémon mit gemeinsamen Einstellungen.
+- Spielstilvorlagen, Shiny-Option, Wunsch-Items, Spitznamen, DV/FP, Wesen und erweiterte Einstellungen.
+- Übernahme der Trainerdaten aus Pokeldn.
+- Separate PKHeX-Legalitätsprüfung vor Ablage in der lokalen PK8-Sammlung.
+- Optionaler Bankimport und Statuskarten.
+
+### Bekannte Fehler
+- Android-Start: `build_parser()` fehlt im Entry-Point (Hotfix 0.1.1 vorgesehen).
+- Statuskarten können an Pokeldns Android-Guardrails scheitern (Hotfix 0.1.2 vorgesehen).
+- Unsigniert; bisher kein vollständiger Android-/PKHeX-Integrationstest für 0.1.0.
+
+### Grenzen
+- Nur Schwert/Schild; noch kein Direkttausch.
+- Native Pokeldn-Formulare, unvollständige deutsche Namens-Aliasse.
+- Dieser historische Stand wird bewusst ohne spätere Änderungen eingecheckt.

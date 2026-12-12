@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.pokeplugin
+*.pk8
+prod.keys
+*.part
