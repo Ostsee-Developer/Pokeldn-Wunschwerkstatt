@@ -4,7 +4,7 @@ Deine Pokémon. Deine kleine Welt.
 
 PokéPlace ist ein lokales Plugin für [Pokeldn](https://github.com/Decryptu/pokeldn), das die Erstellung von Wunsch-Pokémon für Pokémon Schwert und Schild vereinfacht.
 
-**Version 0.1.2 – Android-Hotfix**
+**Version 0.2.0 – Direkttausch**
 
 ## Funktionen
 
@@ -12,11 +12,11 @@ PokéPlace ist ein lokales Plugin für [Pokeldn](https://github.com/Decryptu/pok
 - Spielstil-Vorlagen für FP, perfekte DV und erweiterte Werteinstellungen.
 - Trainerdaten aus Pokeldn, optionale Gigadynamax-Einstellungen.
 - Pokémon-Erstellung und separate Legalitätsprüfung über den integrierten PKHeX-Dienst.
-- Lokale PK8-Sammlung, optionaler Bankimport; kein automatischer Tausch.
+- Lokale PK8-Sammlung, optionaler Bankimport und Direkttausch über LAN.
 
 ## Installation
 
-Pokeldn mit Plugin-API 1.8 oder höher und integriertem PKHeX wird benötigt. Trainerdaten für Schwert/Schild in Pokeldn konfigurieren. Ein ZIP-Archiv mit `plugin.toml`, `plugin.py`, `workshop.py` und `README.md` direkt im Archivstamm als `.pokeplugin` speichern. In Pokeldn unter Plugins → Add a plugin importieren, Sicherheitsdialog lesen und aktivieren. Dann Games → Sword & Shield → PokéPlace · Wunschwerkstatt.
+Pokeldn mit Plugin-API 1.13 oder höher und integriertem PKHeX wird benötigt. Trainerdaten für Schwert/Schild in Pokeldn konfigurieren. Für den Direkttausch Smartphone und Switch in dasselbe LAN verbinden, auf der Switch LAN-Modus und Link-Tausch starten und jeden Tausch bestätigen. Alle Wünsche müssen zuvor legal sein; empfangene PK8 liegen in PokePlace/Empfangen. Der Launcher-Exitcode allein bestätigt keinen abgeschlossenen Tausch. Ein ZIP-Archiv mit `plugin.toml`, `plugin.py`, `workshop.py` und `README.md` direkt im Archivstamm als `.pokeplugin` speichern. In Pokeldn unter Plugins → Add a plugin importieren, Sicherheitsdialog lesen und aktivieren. Dann Games → Sword & Shield → PokéPlace · Wunschwerkstatt.
 
 ## Bekannte Einschränkungen
 
@@ -24,7 +24,7 @@ Die Parser-Schnittstelle wurde korrigiert; Statuskarten werden durch Logausgaben
 
 Englische Namen oder IDs werden aus dem Spielkatalog geprüft; die deutsche Aliasliste ist unvollständig. Die gleiche Konfiguration gilt für die gesamte Serie. Die Pokémon-Erstellung verwendet SERVICE.make und SERVICE.check. Nur positiv geprüfte Ergebnisse werden in die Plugin-Sammlung kopiert; der Host kann bereits vorher interne Dateien ablegen.
 
-Keine eigenen Netzwerkverbindungen, kein Zugriff auf Konsolenschlüssel, keine Umgehung der Guardrails. Unsignierte Testversion; kein vollständiger automatisierter Android- oder PKHeX-Integrationstest.
+Direkttausch nutzt ausschließlich den eingebauten Pokeldn-LAN-Host, kein Zugriff auf Konsolenschlüssel, keine Umgehung der Guardrails. Unsignierte Testversion; kein vollständiger automatisierter Android- oder PKHeX-Integrationstest.
 
 ## Entwicklung
 
