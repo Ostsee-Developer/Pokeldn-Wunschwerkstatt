@@ -1,5 +1,20 @@
 # Patchnotes / Changelog
 
+## 0.4.0 – Pokédex und Item-Shop (2026-12-12)
+
+### Hinzugefügt
+- Pokédex- und Item-Shop-Suche über Namensfragmente, exakte Namen, bekannte deutsche Aliasse und IDs.
+- Native Auswahldialoge mit bis zu fünf Treffern je Seite, Vor/Zurück und Abbrechen; keine automatische Wahl eines Teiltreffers.
+- Auswahlmodus für die bisherige exakte Eingabe.
+- Kataloge stammen aus dem integrierten PKHeX-Dienst für Schwert/Schild; der Item-Shop verwendet nur tragbare Items.
+- Alle Suchentscheidungen erfolgen vor Erstellung, Speicherung oder Tausch; bei Abbruch kein Pokémon erzeugt.
+- Offline-Regressionstests mit gemockter Plugin-API; PR-CI nur bei Versionsänderungen.
+
+### Grenzen
+- Kein Live-Suchfeld und keine Sprites: Die öffentliche Plugin-API bietet Textfelder und native Auswahldialoge nach Start.
+- Deutsche Namensfragmente werden nur für vorhandene deutsche Aliasse oder lokalisiert gelieferte Katalognamen unterstützt.
+- Android-Integration und vollständiger Konsolentausch noch offen.
+
 ## 0.3.0 – Wunschwerkstatt und Trainer (2026-12-12)
 
 ### Hinzugefügt

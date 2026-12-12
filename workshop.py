@@ -2,6 +2,8 @@
 import argparse
 import re
 import unicodedata
+import queue
+import time
 from pathlib import Path
 from uuid import uuid4
 from pokeldn.pokemon import SERVICE, BuilderError
@@ -41,6 +43,95 @@ def lookup(value, rows, aliases=None):
         raise ValueError(f'Nicht eindeutig oder nicht in diesem Spiel verfügbar: {value}. Nutze den englischen Namen oder die ID.')
     return result
 
+
+class SearchCancelled(Exception):
+    """The player explicitly cancelled an incomplete catalog selection."""
+
+
+def catalog_matches(value, rows, aliases=None):
+    """Return unique, sorted catalog matches; aliases never add unsupported IDs."""
+    key = norm(value)
+    if not key or str(value).strip().isdigit():
+        return []
+    by_id = {}
+    alias_names = {}
+    for name, ident in (aliases or {}).items():
+        alias_names.setdefault(int(ident), []).append(name)
+    for row in rows:
+        ident = int(row['id'])
+        name = str(row['name'])
+        names = [name, *alias_names.get(ident, ())]
+        if not any(key in norm(n) for n in names):
+            continue
+        label = ' / '.join(dict.fromkeys(names[:3]))
+        priority = 0 if any(norm(n) == key for n in names) else 1 if any(norm(n).startswith(key) for n in names) else 2
+        candidate = (priority, norm(name), ident, label)
+        if ident not in by_id or candidate < by_id[ident]:
+            by_id[ident] = candidate
+    return [(ident, label) for _, _, ident, label in sorted(by_id.values())]
+
+
+def choose_page(title, message, options):
+    """Use only the documented popup surface; never alter app files or settings."""
+    from pokeldn import popup
+    if not popup.available():
+        raise ValueError('Auswahldialog nicht verfügbar. Bitte einen exakten Namen oder eine ID eingeben.')
+    answers = queue.Queue()
+    requested = popup.choose(title, message, options,
+                             on_choice=answers.put, on_dismiss=lambda: answers.put(None))
+    deadline = time.monotonic() + 180
+    answered = False
+    try:
+        while time.monotonic() < deadline:
+            try:
+                result = answers.get(timeout=0.25)
+                answered = True
+                return result
+            except queue.Empty:
+                continue
+        raise SearchCancelled('Auswahlzeit abgelaufen. Kein Pokémon erzeugt.')
+    finally:
+        if not answered:
+            popup.cancel(requested)
+
+
+def choose_catalog(value, rows, aliases=None, *, mode='search', title='Pokédex', chooser=None):
+    # Preserve the exact-name/ID path, including existing German aliases.
+    try:
+        return lookup(value, rows, aliases)
+    except ValueError:
+        if mode == 'exact' or not norm(value) or str(value).strip().isdigit():
+            raise
+    matches = catalog_matches(value, rows, aliases)
+    if not matches:
+        raise ValueError(f'Keine Treffer für {value!r} in Schwert/Schild. Bitte Suchbegriff ändern.')
+    chooser = chooser or choose_page
+    page_size = 5
+    page = 0
+    pages = (len(matches) + page_size - 1) // page_size
+    while True:
+        visible = matches[page * page_size:(page + 1) * page_size]
+        options = [f'{label} (#{ident})' for ident, label in visible]
+        actions = [('pick', ident) for ident, _ in visible]
+        if page:
+            options.append('‹ Zurück')
+            actions.append(('page', page - 1))
+        if page + 1 < pages:
+            options.append('Weiter ›')
+            actions.append(('page', page + 1))
+        options.append('Abbrechen')
+        actions.append(('cancel', None))
+        selected = chooser(title, f'Suche: {value} · {len(matches)} Treffer · Seite {page + 1}/{pages}', tuple(options))
+        if selected is None or not isinstance(selected, int) or not 0 <= selected < len(actions):
+            raise SearchCancelled('Auswahl abgebrochen. Kein Pokémon erzeugt.')
+        action, ident = actions[selected]
+        if action == 'pick':
+            return ident
+        if action == 'cancel':
+            raise SearchCancelled('Auswahl abgebrochen. Kein Pokémon erzeugt.')
+        page = ident
+
+
 def stat_values(text, cap, total=None):
     try: vals=[int(v.strip()) for v in re.split(r'[/,]',text)]
     except ValueError: raise ValueError('Bitte sechs ganze Zahlen mit / trennen.') from None
@@ -51,6 +142,7 @@ def stat_values(text, cap, total=None):
 def build_parser():
     p=argparse.ArgumentParser(description='PokéPlace Wunschwerkstatt')
     p.add_argument('--species',required=True); p.add_argument('--level',type=int,default=100)
+    p.add_argument('--catalog-mode', choices=('search','exact'), default='search')
     p.add_argument('--role',choices=('auto',*ROLES),default='balanced'); p.add_argument('--count',type=int,default=1)
     for flag in ('shiny','perfect','gmax','bank','trade'): p.add_argument('--'+flag,action='store_true')
     for flag in ('nickname','item','moves','evs','ivs'): p.add_argument('--'+flag,default='')
@@ -109,7 +201,8 @@ def wishes(a):
     names=[v.strip() for v in a.species.split(',') if v.strip()]
     if not names or len(names)*a.count>6: raise ValueError('Pro Durchlauf sind 1 bis 6 Pokémon möglich.')
     if len(names)>1 and a.nickname: raise ValueError('Spitznamen bitte nur für eine Art zugleich verwenden.')
-    ids=[lookup(v,SERVICE.species('swsh'),SPECIES) for v in names]
+    species_rows=SERVICE.species('swsh')
+    ids=[choose_catalog(v,species_rows,SPECIES,mode=a.catalog_mode,title='PokéPlace · Pokédex') for v in names]
     options={'friendship':a.friendship,'dynamax_level':a.dynamax}
     if a.role!='auto':
         nature,evs=ROLES[a.role]; options['effort']=dict(zip(STATS,evs))
@@ -127,7 +220,8 @@ def wishes(a):
         if v is not None:
             if v<0: raise ValueError('IDs dürfen nicht negativ sein.')
             options[flag]=v
-    if a.item: options['held_item']=lookup(a.item,SERVICE.names('swsh','held'),ITEMS)
+    if a.item.strip():
+        options['held_item']=choose_catalog(a.item,SERVICE.names('swsh','held'),ITEMS,mode=a.catalog_mode,title='PokéPlace · Item-Shop')
     if a.moves:
         moves=[lookup(v.strip(),SERVICE.names('swsh','moves')) for v in a.moves.split(',') if v.strip()]
         if not 1<=len(moves)<=4 or len(set(moves))!=len(moves): raise ValueError('1 bis 4 verschiedene Attacken auswählen.')
@@ -199,6 +293,9 @@ def main(argv=None):
             return 1
         if a.trade:
             return trade_wishes(offers, host, folder)
+        return 0
+    except SearchCancelled as exc:
+        print(f'[PokéPlace] {exc}', flush=True)
         return 0
     except KeyboardInterrupt:
         print("[PokéPlace] Abgebrochen. Gespeicherte PK8 bleiben erhalten.", flush=True)

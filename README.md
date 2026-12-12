@@ -4,7 +4,7 @@ Deine Pokémon. Deine kleine Welt.
 
 PokéPlace ist ein lokales Plugin für [Pokeldn](https://github.com/Decryptu/pokeldn), das die Erstellung von Wunsch-Pokémon für Pokémon Schwert und Schild vereinfacht.
 
-**Version 0.3.0 – Wunschwerkstatt und Trainer**
+**Version 0.4.0 – Pokédex und Item-Shop**
 
 ## Funktionen
 
@@ -13,6 +13,12 @@ PokéPlace ist ein lokales Plugin für [Pokeldn](https://github.com/Decryptu/pok
 - Trainerdaten aus Pokeldn, optionale Gigadynamax-Einstellungen.
 - Pokémon-Erstellung und separate Legalitätsprüfung über den integrierten PKHeX-Dienst.
 - Lokale PK8-Sammlung, optionaler Bankimport und Direkttausch über LAN.
+
+## Pokédex und Item-Shop
+
+Gib beispielsweise `Luc`, `Evol` oder `Expert` ein und drücke Start. Exakte Namen und IDs werden direkt übernommen; bei Namensfragmenten öffnet PokéPlace eine Trefferliste mit Vor/Zurück und Abbrechen. Mehrere Pokémon können wie bisher durch Kommas getrennt werden. Alle Auswahlen müssen abgeschlossen sein, bevor die Erstellung beginnt. Der Expertenmodus verwendet nur exakte Namen oder IDs. Ein leeres Item-Feld wünscht kein Item.
+
+Die Suchdaten kommen zur Laufzeit aus dem lokalen PKHeX-Katalog für Schwert/Schild, ohne eigene Netzwerkverbindung. Nur tragbare Items werden durchsucht. Deutsche Aliasse sind noch nicht vollständig. Die Plugin-API unterstützt keinen grafischen Live-Pokédex mit Sprites; die Suche nutzt native Dialoge nach Start. Wenn Dialoge nicht verfügbar sind, nutze exakte Namen oder IDs.
 
 ## Menüstruktur und Trainer
 
