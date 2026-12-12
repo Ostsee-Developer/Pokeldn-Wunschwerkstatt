@@ -59,9 +59,49 @@ def build_parser():
     p.add_argument('--dynamax',type=int,default=10); p.add_argument('--version',choices=('SW','SH','auto'),default='SW')
     p.add_argument('--ot',required=True); p.add_argument('--tid',type=int,required=True); p.add_argument('--sid',type=int,required=True)
     p.add_argument('--language',type=int,required=True); p.add_argument('--gender',type=int,required=True)
+    p.add_argument('--stats-mode', choices=('standard','custom'), default='standard')
+    p.add_argument('--extras-mode', choices=('standard','custom'), default='standard')
+    p.add_argument('--trainer-mode', choices=('settings','custom'), default='settings')
+    p.add_argument('--custom-ot', default='')
+    p.add_argument('--custom-tid', type=int)
+    p.add_argument('--custom-sid', type=int)
+    p.add_argument('--custom-gender', type=int, default=0)
+    p.add_argument('--custom-language', type=int, default=5)
     return p
 
 parser = build_parser
+
+def trainer_profiles(a):
+    """Use Pokeldn's raw ID halves for the host, convert displayed IDs for custom OT."""
+    host = {'ot':a.ot,'tid':a.tid,'sid':a.sid,'language':a.language,'gender':a.gender}
+    if not (0 <= a.tid <= 65535 and 0 <= a.sid <= 65535 and a.gender in (0,1)):
+        raise ValueError('Trainerdaten in Pokeldn überprüfen.')
+    if a.trainer_mode == 'settings':
+        return host, dict(host)
+    name = a.custom_ot.strip()
+    if not name or len(name.encode('utf-16-le')) // 2 > 12 or any(ord(c)<32 for c in name):
+        raise ValueError('Eigener Trainer: Bitte einen gültigen Trainernamen mit 1–12 Zeichen angeben.')
+    if a.custom_tid is None or a.custom_sid is None:
+        raise ValueError('Eigener Trainer: Trainer-ID und Secret-ID vollständig eingeben (auch wenn 0).')
+    if not (0 <= a.custom_tid <= 999999 and 0 <= a.custom_sid <= 4294):
+        raise ValueError('Trainer-ID: 0–999999; Secret-ID: 0–4294.')
+    id32 = a.custom_sid * 1000000 + a.custom_tid
+    if id32 > 0xffffffff:
+        raise ValueError('Trainer-ID und Secret-ID ergeben zusammen eine ungültige 32-Bit-ID.')
+    if a.custom_gender not in (0,1) or a.custom_language not in (1,2,3,4,5,7,8,9,10):
+        raise ValueError('Ungültiges Trainergeschlecht oder ungültige Sprache.')
+    return host, {'ot':name,'tid':id32 & 0xffff,'sid':id32 >> 16,
+                  'language':a.custom_language,'gender':a.custom_gender}
+
+
+def apply_section_defaults(a):
+    # Closed menus are explicit standard modes, not just visually hidden overrides.
+    if a.stats_mode == 'standard':
+        a.nature, a.evs, a.ivs = 'auto', '', ''
+    if a.extras_mode == 'standard':
+        a.ability = a.form = a.ball = None
+        a.moves, a.friendship, a.dynamax, a.version = '', 255, 10, 'SW'
+
 
 def wishes(a):
     if not 1<=a.level<=100 or not 1<=a.count<=6 or not 0<=a.friendship<=255 or not 0<=a.dynamax<=10:
@@ -119,10 +159,10 @@ def trade_wishes(offers, trainer, folder):
 def main(argv=None):
     a=build_parser().parse_args(argv)
     try:
+        host, trainer = trainer_profiles(a)
+        apply_section_defaults(a)
         ids,options=wishes(a)
-        if not (0<=a.tid<=65535 and 0<=a.sid<=65535 and a.gender in (0,1)):
-            raise ValueError('Trainerdaten in Pokeldn überprüfen.')
-        trainer={'ot':a.ot,'tid':a.tid,'sid':a.sid,'language':a.language,'gender':a.gender}
+        print('[PokéPlace] Originaltrainer: ' + ('Pokeldn-Einstellungen' if a.trainer_mode=='settings' else 'Eigene Angaben (nur für diese Pokémon)'), flush=True)
         version='' if a.version=='auto' else a.version
         folder=Path(library_folder('pokeplace'))
         total=len(ids)*a.count; successes=0; failures=[]; offers=[]
@@ -158,7 +198,7 @@ def main(argv=None):
                 print('[PokéPlace] Kein automatischer Tausch: Nicht alle Wünsche waren legal oder konnten gespeichert werden. Erfolgreiche PK8 bleiben erhalten.', flush=True)
             return 1
         if a.trade:
-            return trade_wishes(offers, trainer, folder)
+            return trade_wishes(offers, host, folder)
         return 0
     except KeyboardInterrupt:
         print("[PokéPlace] Abgebrochen. Gespeicherte PK8 bleiben erhalten.", flush=True)
