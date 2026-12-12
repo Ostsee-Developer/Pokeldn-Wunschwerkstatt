@@ -2,6 +2,7 @@
 import argparse
 import re
 import unicodedata
+import json
 import queue
 import time
 from pathlib import Path
@@ -141,7 +142,11 @@ def stat_values(text, cap, total=None):
 
 def build_parser():
     p=argparse.ArgumentParser(description='PokéPlace Wunschwerkstatt')
-    p.add_argument('--species',required=True); p.add_argument('--level',type=int,default=100)
+    p.add_argument('--species',default='Lucario'); p.add_argument('--level',type=int,default=100)
+    p.add_argument('--input-mode', choices=('manual','list'), default='manual')
+    p.add_argument('--species-choice', default='448')
+    p.add_argument('--item-choice', default='none')
+    p.add_argument('--refresh-catalog', action='store_true')
     p.add_argument('--catalog-mode', choices=('search','exact'), default='search')
     p.add_argument('--role',choices=('auto',*ROLES),default='balanced'); p.add_argument('--count',type=int,default=1)
     for flag in ('shiny','perfect','gmax','bank','trade'): p.add_argument('--'+flag,action='store_true')
@@ -195,7 +200,54 @@ def apply_section_defaults(a):
         a.moves, a.friendship, a.dynamax, a.version = '', 255, 10, 'SW'
 
 
+def apply_catalog_input(a):
+    if a.input_mode == 'list':
+        if not a.species_choice.isascii() or not a.species_choice.isdecimal():
+            raise ValueError('Bitte ein Pokémon aus der Liste auswählen.')
+        if a.item_choice != 'none' and (not a.item_choice.isascii() or not a.item_choice.isdecimal()):
+            raise ValueError('Bitte ein Item aus der Liste auswählen.')
+        a.species = a.species_choice
+        a.item = '' if a.item_choice == 'none' else a.item_choice
+        a.catalog_mode = 'exact'
+
+
+def clean_catalog(rows, aliases):
+    by_id = {}
+    translated = {v: k for k, v in aliases.items()}
+    for row in rows:
+        ident = int(row['id'])
+        name = str(row['name']).strip()
+        if not 1 <= ident <= 65535 or not name or len(name) > 120 or any(ord(c) < 32 for c in name):
+            continue
+        de = translated.get(ident)
+        label = f'{de} / {name}' if de and norm(de) != norm(name) else name
+        if len(label) <= 160:
+            by_id.setdefault(ident, label)
+    if not by_id or len(by_id) > 5000:
+        raise ValueError('Der lokale PKHeX-Katalog ist leer oder ungültig.')
+    return [{'id': ident, 'name': label} for ident, label in sorted(by_id.items())]
+
+
+def refresh_catalog():
+    from pokeldn.plugins import data_folder
+    species = clean_catalog(SERVICE.species('swsh'), SPECIES)
+    items = clean_catalog(SERVICE.names('swsh', 'held'), ITEMS)
+    folder = Path(data_folder('pokeplace'))
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / 'catalog-swsh-v1.json'
+    temp = folder / f'catalog-{uuid4().hex}.part'
+    payload = json.dumps({'schema': 1, 'game': 'swsh', 'species': species, 'items': items}, ensure_ascii=False)
+    if len(payload.encode('utf-8')) > 2_000_000:
+        raise ValueError('Katalog zu groß.')
+    temp.write_text(payload, encoding='utf-8')
+    temp.replace(target)
+    print(f'[PokéPlace] Katalog gespeichert: {len(species)} Pokémon, {len(items)} Items.', flush=True)
+    print('[PokéPlace] Pokeldn vollständig schließen und neu öffnen, um die Listen zu laden.', flush=True)
+    return 0
+
+
 def wishes(a):
+    apply_catalog_input(a)
     if not 1<=a.level<=100 or not 1<=a.count<=6 or not 0<=a.friendship<=255 or not 0<=a.dynamax<=10:
         raise ValueError('Level, Anzahl, Freundschaft oder Dynamax-Level außerhalb des gültigen Bereichs.')
     names=[v.strip() for v in a.species.split(',') if v.strip()]
@@ -253,6 +305,8 @@ def trade_wishes(offers, trainer, folder):
 def main(argv=None):
     a=build_parser().parse_args(argv)
     try:
+        if a.refresh_catalog:
+            return refresh_catalog()
         host, trainer = trainer_profiles(a)
         apply_section_defaults(a)
         ids,options=wishes(a)
