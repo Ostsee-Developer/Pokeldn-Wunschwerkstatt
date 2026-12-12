@@ -1,5 +1,13 @@
 # Patchnotes / Changelog
 
+## 0.1.1 – Parser-Hotfix (2026-12-12)
+
+### Behoben
+- Stellt die von Pokeldn erwartete `build_parser()`-Schnittstelle bereit; `parser` bleibt als Alias erhalten.
+
+### Bekannt
+- Statuskarten können weiterhin an Android-Guardrails scheitern. Historische Testversion.
+
 ## 0.1.0 – Initiale Testversion (2026-12-12)
 
 ### Hinzugefügt

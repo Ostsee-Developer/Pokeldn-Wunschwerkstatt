@@ -1,6 +1,6 @@
 id = "pokeplace"
 name = "PokéPlace"
-version = "0.1.0"
+version = "0.1.1"
 author = "PokéPlace"
 description = "Deine Pokémon. Deine kleine Welt. Eine lokale Wunschwerkstatt für Schwert und Schild."
 api = "1.8"

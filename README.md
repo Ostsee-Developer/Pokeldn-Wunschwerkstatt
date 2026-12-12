@@ -4,7 +4,7 @@ Deine Pokémon. Deine kleine Welt.
 
 PokéPlace ist ein lokales Plugin für [Pokeldn](https://github.com/Decryptu/pokeldn), das die Erstellung von Wunsch-Pokémon für Pokémon Schwert und Schild vereinfacht.
 
-**Version 0.1.0 – ursprüngliche Testversion**
+**Version 0.1.1 – Parser-Hotfix**
 
 ## Funktionen
 
@@ -20,7 +20,7 @@ Pokeldn mit Plugin-API 1.8 oder höher und integriertem PKHeX wird benötigt. Tr
 
 ## Bekannte Einschränkungen
 
-Dieser historische Initialstand ist absichtlich unverändert: Der Android-Start scheitert an der fehlenden `build_parser()`-Schnittstelle. Zusätzlich kann die Panel-API unter Android durch Pokeldns Guardrails blockiert werden. Die Korrekturen folgen als separate PRs. Nicht als stabile Version verwenden.
+Die fehlende `build_parser()`-Schnittstelle wurde korrigiert. Die Panel-API kann unter Android weiterhin durch Pokeldns Guardrails blockiert werden. Nicht als stabile Version verwenden.
 
 Englische Namen oder IDs werden aus dem Spielkatalog geprüft; die deutsche Aliasliste ist unvollständig. Die gleiche Konfiguration gilt für die gesamte Serie. Die Pokémon-Erstellung verwendet SERVICE.make und SERVICE.check. Nur positiv geprüfte Ergebnisse werden in die Plugin-Sammlung kopiert; der Host kann bereits vorher interne Dateien ablegen.
 
