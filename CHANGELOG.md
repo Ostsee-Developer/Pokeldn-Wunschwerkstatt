@@ -1,5 +1,19 @@
 # Patchnotes / Changelog
 
+## 0.4.1 – Echte Auswahllisten (2026-12-12)
+
+### Behoben
+- Pokémon und tragbare Items sind nun echte native Dropdowns (`Field(kind="choice")`) direkt im Formular.
+- Sofort nutzbare kleine deutsche Startauswahl; separate Katalogaktualisierung lädt die vollständigen lokalen Schwert/Schild-Kataloge für den nächsten App-Start.
+- Manuelle Mehrfachauswahl bleibt als Expertenmodus erhalten; ausgeblendete Freitextfelder werden im Listenmodus ignoriert.
+- Keine PKHeX-Abfrage bei Plugin-Registrierung, keine Netzwerkabfrage, keine Änderungen an Guardrails.
+- Offline-Tests für Feldtypen, Sichtbarkeitsregeln, Auswahlpriorität, Cache und Aktualisierung.
+
+### Grenzen
+- Nach Katalogaktualisierung ist ein vollständiger App-Neustart nötig.
+- Keine garantierte Live-Suche im Dropdown und keine Sprites; deutsche Aliasse noch unvollständig.
+- Android-Integrationstest steht aus.
+
 ## 0.4.0 – Pokédex und Item-Shop (2026-12-12)
 
 ### Hinzugefügt

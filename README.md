@@ -4,7 +4,7 @@ Deine Pokémon. Deine kleine Welt.
 
 PokéPlace ist ein lokales Plugin für [Pokeldn](https://github.com/Decryptu/pokeldn), das die Erstellung von Wunsch-Pokémon für Pokémon Schwert und Schild vereinfacht.
 
-**Version 0.4.0 – Pokédex und Item-Shop**
+**Version 0.4.1 – Echte Auswahllisten**
 
 ## Funktionen
 
@@ -16,9 +16,11 @@ PokéPlace ist ein lokales Plugin für [Pokeldn](https://github.com/Decryptu/pok
 
 ## Pokédex und Item-Shop
 
-Gib beispielsweise `Luc`, `Evol` oder `Expert` ein und drücke Start. Exakte Namen und IDs werden direkt übernommen; bei Namensfragmenten öffnet PokéPlace eine Trefferliste mit Vor/Zurück und Abbrechen. Mehrere Pokémon können wie bisher durch Kommas getrennt werden. Alle Auswahlen müssen abgeschlossen sein, bevor die Erstellung beginnt. Der Expertenmodus verwendet nur exakte Namen oder IDs. Ein leeres Item-Feld wünscht kein Item.
+Standardmäßig gibt es zwei native Dropdowns direkt in der Wunschwerkstatt. Eine kleine deutsche Startauswahl ist sofort verfügbar. Für die vollständigen Schwert/Schild-Kataloge einmal das separate Werkzeug **PokéPlace · Katalog aktualisieren** starten. Danach Pokeldn vollständig schließen und neu öffnen. Die Kataloge werden ausschließlich aus dem lokalen PKHeX-Dienst gelesen, im eigenen Plugin-Datenordner gespeichert und bei der Registrierung geladen. Kein Pokémon wird beim Aktualisieren erzeugt oder getauscht.
 
-Die Suchdaten kommen zur Laufzeit aus dem lokalen PKHeX-Katalog für Schwert/Schild, ohne eigene Netzwerkverbindung. Nur tragbare Items werden durchsucht. Deutsche Aliasse sind noch nicht vollständig. Die Plugin-API unterstützt keinen grafischen Live-Pokédex mit Sprites; die Suche nutzt native Dialoge nach Start. Wenn Dialoge nicht verfügbar sind, nutze exakte Namen oder IDs.
+Der Expertenmodus „manuell / mehrere Pokémon“ behält die Eingabe per Name, ID und optionaler Namensfragment-Suche nach Start. In der Standardliste sind ausgeblendete Freitextwerte wirkungslos. Alle gewählten IDs werden bei der Erstellung erneut gegen den aktuellen Spielkatalog geprüft. Ein leeres Item bzw. „Kein Wunsch-Item“ wünscht kein Item.
+
+Native Dropdowns sind keine garantierten Live-Suchfelder und haben keine Sprites. Der vollständige Katalog enthält PKHeX-Namen; die enthaltenen deutschen Aliasse ergänzen diese, sind aber nicht vollständig. Falls die Katalogdatei fehlt oder beschädigt ist, wird die Startauswahl geladen.
 
 ## Menüstruktur und Trainer
 
