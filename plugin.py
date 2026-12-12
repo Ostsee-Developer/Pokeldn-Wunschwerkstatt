@@ -5,8 +5,8 @@ def register(api):
     api.add_tool("swsh", Tool(
         "swsh-pokeplace-wishes", "PokéPlace · Wunschwerkstatt", "workshop.py",
         "Wähle deine Wunsch-Pokémon. Raphael prüft jedes Ergebnis, bevor es in deine Sammlung kommt.",
-        ("Kein ESP32 und keine Verbindung zur Konsole nötig.",
-         "Wünsche einstellen, Start drücken, anschließend die PK8-Datei beim Tausch auswählen."),
+        ("Kein ESP32 nötig. Für Direkttausch müssen Smartphone und Switch im selben LAN sein.",
+         "Wünsche einstellen und Start drücken. Bei Direkttausch: Auf der Switch LAN-Modus aktivieren und Link-Tausch starten."),
         radio=False,
         fixed=("--ot", "{ot}", "--tid", "{tid}", "--sid", "{sid}",
                "--language", "{language}", "--gender", "{gender}"),
@@ -24,6 +24,7 @@ def register(api):
             Field("--count", "Anzahl je Pokémon", kind="number", default="1", bounds=(1,6)),
             Field("--perfect", "Perfekte DV (6 × 31)", kind="switch", default=True),
             Field("--gmax", "Gigadynamax wünschen", kind="switch", default=False),
+            Field("--trade", "Direkt tauschen (LAN)", kind="switch", default=True, help="Startet nach erfolgreicher Prüfung aller Wünsche den lokalen Tauschserver. Auf der Switch jeden Tausch bestätigen."),
             Field("--bank", "Zusätzlich in Pokémon-Bank speichern (optional)", kind="switch", default=False, help="Falls Pokeldn den Import verweigert, bleibt die PK8 in der PokePlace-Sammlung."),
             Field("--nature", "Wesen", kind="choice", hidden=True, default="auto", choices=(
                 ("auto", "Automatisch"), ("0", "Robust"), ("1", "Solo"), ("2", "Mutig"), ("3", "Hart"), ("4", "Frech"),

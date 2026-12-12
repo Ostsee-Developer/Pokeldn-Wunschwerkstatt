@@ -1,5 +1,16 @@
 # Patchnotes / Changelog
 
+## 0.2.0 – Direkttausch (2026-12-12)
+
+### Hinzugefügt
+- Optionaler, standardmäßig aktiver Direkttausch über den offiziellen `run_launcher`-Aufruf; bis zu sechs geprüfte PK8.
+- Empfangene Pokémon werden in PokePlace/Empfangen gespeichert; Host-Limit 900 Sekunden, Nachlauf 20 Sekunden.
+- Tausch startet nur, wenn alle Wünsche erfolgreich geprüft und gespeichert wurden.
+- Plugin-API 1.13 erforderlich.
+
+### Teststatus
+- Start des neuen Ablaufs vom Nutzer bestätigt; vollständiger Konsolentausch noch nicht bestätigt.
+
 ## 0.1.2 – Android-Hotfix (2026-12-12)
 
 ### Behoben

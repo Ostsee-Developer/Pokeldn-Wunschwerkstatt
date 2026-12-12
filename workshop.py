@@ -52,7 +52,7 @@ def build_parser():
     p=argparse.ArgumentParser(description='PokéPlace Wunschwerkstatt')
     p.add_argument('--species',required=True); p.add_argument('--level',type=int,default=100)
     p.add_argument('--role',choices=('auto',*ROLES),default='balanced'); p.add_argument('--count',type=int,default=1)
-    for flag in ('shiny','perfect','gmax','bank'): p.add_argument('--'+flag,action='store_true')
+    for flag in ('shiny','perfect','gmax','bank','trade'): p.add_argument('--'+flag,action='store_true')
     for flag in ('nickname','item','moves','evs','ivs'): p.add_argument('--'+flag,default='')
     for flag in ('ability','form','ball'): p.add_argument('--'+flag,type=int)
     p.add_argument('--nature',default='auto'); p.add_argument('--friendship',type=int,default=255)
@@ -94,6 +94,28 @@ def wishes(a):
         options['moves']=moves
     return ids,options
 
+def trade_wishes(offers, trainer, folder):
+    """Use the documented launcher interface; never modify Pokeldn's queue files."""
+    from pokeldn.plugins import run_launcher
+    if not 1 <= len(offers) <= 6:
+        raise ValueError('Für den Direkttausch sind 1 bis 6 geprüfte Pokémon nötig.')
+    # Keep incoming records in our own permitted library, separately from offers.
+    incoming = folder / 'Empfangen'
+    incoming.mkdir(exist_ok=True)
+    received = incoming / f'Tausch-{uuid4().hex}.pk8'
+    args = ['--lan', '--player-name', trainer['ot'], '--trainer-name', trainer['ot'],
+            '--trainer-tid', str(trainer['tid']), '--trainer-sid', str(trainer['sid']),
+            '--seconds', '900', '--hold-after-trade', '20', '--received', str(received)]
+    for offer in offers:
+        args.extend(('--offer-file', str(offer)))
+    print(f'[PokéPlace] {len(offers)} geprüfte Pokémon in der Tauschwarteschlange.', flush=True)
+    print('[PokéPlace] Jetzt auf der Switch im LAN-Modus den Link-Tausch starten. Jeden Tausch auf der Konsole bestätigen.', flush=True)
+    print(f'[PokéPlace] Empfangene Pokémon: {incoming}', flush=True)
+    status = run_launcher('bin/swsh_host.py', args)
+    print(f'[PokéPlace] Tauschserver beendet (Code {status}). Die PK8-Dateien bleiben erhalten. Bestätigte Tausche stehen im Log.', flush=True)
+    return status
+
+
 def main(argv=None):
     a=build_parser().parse_args(argv)
     try:
@@ -103,7 +125,7 @@ def main(argv=None):
         trainer={'ot':a.ot,'tid':a.tid,'sid':a.sid,'language':a.language,'gender':a.gender}
         version='' if a.version=='auto' else a.version
         folder=Path(library_folder('pokeplace'))
-        total=len(ids)*a.count; successes=0; failures=[]
+        total=len(ids)*a.count; successes=0; failures=[]; offers=[]
         print(f'[PokéPlace] Wunschwerkstatt: {total} Pokémon geplant.', flush=True)
         for species in ids:
             for i in range(a.count):
@@ -121,6 +143,7 @@ def main(argv=None):
                     target=folder/f'{safe}-{uuid4().hex[:12]}.pk8'
                     with target.open('xb') as f: f.write(source.read_bytes())
                     successes+=1
+                    offers.append(target)
                     print(f'[PokéPlace] {label}: PKHeX akzeptiert. Gespeichert: {target.name}',flush=True)
                     if a.bank:
                         try: bank.deposit('swsh',str(target),checked)
@@ -130,8 +153,17 @@ def main(argv=None):
                     failures.append(f'Pokédex #{species}: {exc}')
                     print(f'[PokéPlace] {failures[-1]}',flush=True)
         print(f'[PokéPlace] Raphaels Prüfung: {successes}/{total} Pokémon erfolgreich erstellt.', flush=True)
-        return 0 if not failures else 1
-    except (ValueError,BuilderError,OSError) as exc:
+        if failures:
+            if a.trade:
+                print('[PokéPlace] Kein automatischer Tausch: Nicht alle Wünsche waren legal oder konnten gespeichert werden. Erfolgreiche PK8 bleiben erhalten.', flush=True)
+            return 1
+        if a.trade:
+            return trade_wishes(offers, trainer, folder)
+        return 0
+    except KeyboardInterrupt:
+        print("[PokéPlace] Abgebrochen. Gespeicherte PK8 bleiben erhalten.", flush=True)
+        return 130
+    except (ValueError,BuilderError,OSError,ImportError,RuntimeError) as exc:
         print(f'[PokéPlace] {exc}',flush=True)
         return 1
 
